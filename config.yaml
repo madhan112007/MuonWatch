@@ -1,0 +1,13 @@
+input_file: data/raw/Run2012B_DoubleMuParked.root
+runs: []              # filled in after phase 0
+paths: {data: data, results: results}
+cuts: {pt_extract_gev: 3, pt_analysis_gev: 5, abs_eta: 2.4}
+bins: {phi: 16, eta: 18, logpt: 12}
+logpt_range_gev: [5, 500]
+min_muons_per_block: 200
+split: {train: 0.6, threshold: 0.2, test: 0.2}
+threshold_quantile: 0.99
+seeds: [0, 1, 2, 3, 4]
+max_test_blocks: 500
+isolation_forest: {n_estimators: 300}
+autoencoder: {hidden: [24, 8, 24], max_iter: 2000}
