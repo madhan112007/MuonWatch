@@ -46,11 +46,41 @@ python -m src.evaluate --config config.yaml
 
 ## Results
 
-*(filled in after phase 4)*
+All numbers are means over 5 seeds. Threshold = 99th percentile of clean scores on the threshold split (~1% nominal false alarm rate). 500 test blocks sampled per failure type and strength.
+
+### Detection rate
+
+| Failure type | Strength | Baseline | Autoencoder | Isolation Forest |
+|---|---|---|---|---|
+| dead_sector | 0.30 | 0.020 | 0.030 | 0.022 |
+| dead_sector | 0.60 | 0.518 | 0.247 | 0.041 |
+| dead_sector | 0.95 | **1.000** | 0.806 | 0.073 |
+| hot_spot | 0.005 | 0.009 | 0.018 | 0.013 |
+| hot_spot | 0.020 | 0.278 | 0.194 | 0.061 |
+| hot_spot | 0.050 | **0.991** | 0.952 | 0.203 |
+| momentum_shift | 1.03 | 0.005 | 0.018 | 0.009 |
+| momentum_shift | 1.08 | 0.006 | 0.024 | 0.013 |
+| momentum_shift | 1.15 | 0.018 | 0.057 | 0.038 |
+
+### False alarm rate (mean over seeds)
+
+| Detector | False alarm rate |
+|---|---|
+| Baseline | 0.0103 |
+| Autoencoder | 0.0111 |
+| Isolation Forest | 0.0070 |
+
+**Answer:** The simple max-pull baseline wins on dead-sector and hot-spot failures at medium and high strength. The autoencoder is competitive on those two types but weaker on momentum shifts. The Isolation Forest underperforms both on every failure type at every strength tested. Momentum shifts are not reliably detected by any method at the strengths tested (≤ 6% at 1.15×).
+
+False alarm rates are close to the 1% nominal level (0.70%–1.11%), consistent with the threshold calibration.
+
+The baseline likely does well on dead sectors and hot spots because both failures concentrate signal in a small number of bins (one phi sector for dead sectors; one phi bin and one eta bin for hot spots, since the features are 1D marginal histograms with no 2D histogram), making the max-pull score sensitive. The Isolation Forest likely underperforms because the pull vectors for these localised failures are sparse and the training set is large relative to the number of trees. These are plausible explanations, not proven causes.
 
 ## Plots
 
-*(filled in after phase 4)*
+Detection rate vs strength: [dead sector](results/detection_dead_sector.png), [hot spot](results/detection_hot_spot.png), [momentum shift](results/detection_momentum_shift.png).
+
+Baseline score over test blocks: [scores_over_blocks.png](results/scores_over_blocks.png).
 
 ## Limitations
 
@@ -59,4 +89,6 @@ python -m src.evaluate --config config.yaml
 - One data-taking period (Run2012B); results may not generalise.
 - Events are trigger-selected (dimuon trigger), not a minimum-bias sample.
 - Reference is computed after the run, not live.
+- Detection rates are estimated from 500 randomly sampled test blocks per failure type and strength, not all test blocks.
+- Runs with fewer than 20 blocks after the muon-count filter are excluded from the split.
 - No filtering with extra quality labels beyond the validated-runs selection in the source.
