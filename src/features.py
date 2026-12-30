@@ -73,6 +73,8 @@ def build_features(
             totals = mat.sum(axis=1, keepdims=True)
             fracs  = mat / np.where(totals == 0, 1, totals)
             reference[run] = np.median(fracs, axis=0)
+            rates  = grp["n_muons"].values / np.maximum(grp["n_events"].values, 1)
+            reference[(run, "median_rate")] = float(np.median(rates))
 
     pull_cols = [f"pull_{i}" for i in range(n_bins)]
     pull_rows  = []
@@ -87,12 +89,17 @@ def build_features(
         pulls  = (counts - exp) / np.sqrt(exp + 1)
         pull_rows.append(pulls)
 
-        # Rate pull: muons-per-event vs run median
-        run_mask  = df["run"] == run
-        run_rates = df.loc[run_mask, "n_muons"] / df.loc[run_mask, "n_events"].clip(lower=1)
-        med_rate  = run_rates.median()
-        rate      = row["n_muons"] / max(row["n_events"], 1)
-        rate_pull = (rate - med_rate) / np.sqrt(med_rate + 1)
+        # Rate pull: (observed muon count - expected) / sqrt(expected + 1)
+        # expected = run-median muons-per-event * events in this block
+        rate_key = (run, "median_rate")
+        if rate_key in reference:
+            med_rate = reference[rate_key]
+        else:
+            run_mask = df["run"] == run
+            med_rate = (df.loc[run_mask, "n_muons"] /
+                        df.loc[run_mask, "n_events"].clip(lower=1)).median()
+        expected_count = med_rate * row["n_events"]
+        rate_pull = (row["n_muons"] - expected_count) / np.sqrt(expected_count + 1)
         rate_pulls.append(rate_pull)
 
     pull_df = pd.DataFrame(pull_rows, columns=pull_cols)

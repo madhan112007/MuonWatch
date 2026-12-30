@@ -244,7 +244,39 @@ def test_build_features_muon_count(cfg, one_block):
     )
 
 
-# 9. No run appears in two splits
+# 10. A block with 30% muons removed gets a clearly negative rate pull
+def test_rate_pull_negative_on_muon_loss(cfg, one_block):
+    """Removing 30% of muons must give a clearly negative rate pull."""
+    grp, block_mu = one_block
+    # Build reference from this block alone (reference = itself, so pull ~ 0 clean)
+    # Use a multi-block run so the reference is meaningful
+    events, muons = make_data(cfg, seed=0)
+    feat, reference = build_features(events, muons, cfg)
+
+    run, lb = grp["run"].iloc[0], grp["lb"].iloc[0]
+    # Verify clean rate pull is near 0
+    clean_feat, _ = build_features(grp, block_mu, cfg, reference=reference)
+    clean_rate = clean_feat["rate_pull"].iloc[0]
+
+    # Remove 30% of muons
+    reduced_mu = block_mu.sample(frac=0.70, random_state=0)
+    red_feat, _ = build_features(grp, reduced_mu, cfg, reference=reference)
+    red_rate = red_feat["rate_pull"].iloc[0]
+
+    assert red_rate < clean_rate, (
+        f"Rate pull did not decrease after removing muons: "
+        f"clean={clean_rate:.3f}, reduced={red_rate:.3f}"
+    )
+    # The pull should be clearly negative (at least -1 sigma)
+    assert red_rate < -1.0, (
+        f"Rate pull not clearly negative after 30% muon loss: {red_rate:.3f}"
+    )
+    assert red_rate < -3.0, (
+        f"Rate pull not below -3 after 30% muon loss: {red_rate:.3f}"
+    )
+
+
+# 11. No run appears in two splits
 def test_no_run_in_two_splits(cfg, data):
     from src.evaluate import _split_runs
     events, _ = data

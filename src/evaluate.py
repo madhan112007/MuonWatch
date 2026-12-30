@@ -65,8 +65,41 @@ def main(cfg: dict, synthetic: bool = False) -> None:
     if len(runs) < 3:
         raise RuntimeError(f"Too few runs for split: found {len(runs)}, need at least 3")
 
-    train_runs, thresh_runs, test_runs = _split_runs(runs, cfg)
+    # Build features for all runs, then drop runs with too few blocks
+    all_ev_mu = {r: (events[events["run"] == r],
+                     muons[muons["event_id"].isin(events[events["run"] == r]["event_id"])])
+                 for r in runs}
+    all_feats = {}
+    all_refs  = {}
+    for r in runs:
+        ev_r, mu_r = all_ev_mu[r]
+        try:
+            f, ref = build_features(ev_r, mu_r, cfg)
+            all_feats[r] = f
+            all_refs[r]  = ref
+        except RuntimeError:
+            pass
+
+    min_blocks = cfg.get("min_blocks_per_run", 0)
+    kept_runs = sorted(r for r in all_feats if len(all_feats[r]) >= min_blocks)
+    dropped_runs = [r for r in runs if r not in kept_runs]
+    if dropped_runs:
+        print(f"[evaluate] Dropped {len(dropped_runs)} runs with < {min_blocks} blocks: "
+              f"{dropped_runs}")
+    if len(kept_runs) < 3:
+        raise RuntimeError(
+            f"Too few runs after min_blocks_per_run filter: {len(kept_runs)}, need at least 3"
+        )
+
+    train_runs, thresh_runs, test_runs = _split_runs(kept_runs, cfg)
     assert not (set(train_runs) & set(thresh_runs) & set(test_runs)), "Run overlap in split"
+
+    train_feat  = pd.concat([all_feats[r] for r in train_runs],  ignore_index=True)
+    thresh_feat = pd.concat([all_feats[r] for r in thresh_runs], ignore_index=True)
+    test_feat   = pd.concat([all_feats[r] for r in test_runs],   ignore_index=True)
+    train_ref   = {r: all_refs[r] for r in train_runs}
+    thresh_ref  = {r: all_refs[r] for r in thresh_runs}
+    test_ref    = {r: all_refs[r] for r in test_runs}
 
     def subset(r_list):
         mask = events["run"].isin(r_list)
@@ -74,14 +107,8 @@ def main(cfg: dict, synthetic: bool = False) -> None:
         mu   = muons[muons["event_id"].isin(ev["event_id"])]
         return ev, mu
 
-    train_ev, train_mu = subset(train_runs)
-    thresh_ev, thresh_mu = subset(thresh_runs)
-    test_ev,   test_mu   = subset(test_runs)
-
-    # Each split builds its own reference from its own uninjected blocks
-    train_feat,  train_ref  = build_features(train_ev,  train_mu,  cfg)
-    thresh_feat, thresh_ref = build_features(thresh_ev, thresh_mu, cfg)
-    test_feat,   test_ref   = build_features(test_ev,   test_mu,   cfg)
+    _, test_mu   = subset(test_runs)
+    test_ev, _   = subset(test_runs)
 
     # full_ref used when scoring single injected blocks
     full_ref = {**test_ref, **thresh_ref, **train_ref}
