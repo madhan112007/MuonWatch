@@ -290,12 +290,13 @@ def test_evaluate_main_synthetic(cfg, tmp_path):
     test_cfg["max_test_blocks"] = 5
     main(test_cfg, synthetic=True)
 
-    assert (tmp_path / "metrics.csv").exists()
-    assert (tmp_path / "false_alarms.csv").exists()
-    assert (tmp_path / "scores.parquet").exists()
+    # synthetic=True writes into results_dir / "synthetic"
+    out = tmp_path / "synthetic"
+    assert (out / "metrics.csv").exists()
+    assert (out / "false_alarms.csv").exists()
+    assert (out / "scores.parquet").exists()
 
-    import pandas as pd
-    metrics = pd.read_csv(tmp_path / "metrics.csv")
+    metrics = pd.read_csv(out / "metrics.csv")
     assert not metrics.empty
     assert set(metrics["failure_type"]) == {"dead_sector", "hot_spot", "momentum_shift"}
 

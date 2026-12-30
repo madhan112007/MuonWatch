@@ -14,7 +14,7 @@ The source uses validated runs only; no additional good-run-list filtering is ap
 
 This project applies the within-run reference idea from:
 > Renjie Wang, "Data-quality monitoring of luminosity blocks with ATLAS Open Data", arXiv:2611.07819.
-The idea is not original to this project.
+
 
 ## Method
 
