@@ -70,7 +70,7 @@ All numbers are means over 5 seeds. Threshold = 99th percentile of clean scores 
 | Autoencoder | 0.0111 |
 | Isolation Forest | 0.0070 |
 
-**Answer:** The simple max-pull baseline wins on dead-sector and hot-spot failures at medium and high strength. The autoencoder is competitive on those two types but weaker on momentum shifts. The Isolation Forest underperforms both on every failure type at every strength tested. Momentum shifts are not reliably detected by any method at the strengths tested (≤ 6% at 1.15×).
+**Answer:** At about a 1% false alarm rate, neither machine learning method beat the simple max-pull baseline on medium or strong dead sectors and hot spots. The autoencoder came close on 5% hot spots (95% vs 99%). The Isolation Forest was far behind on the stronger versions of both. No method reliably detected momentum shifts: the autoencoder was highest, at only 6% for a 1.15× shift. Rates near 1% are no better than false alarms.
 
 False alarm rates are close to the 1% nominal level (0.70%–1.11%), consistent with the threshold calibration.
 
@@ -78,7 +78,7 @@ The baseline likely does well on dead sectors and hot spots because both failure
 
 ## Plots
 
-Detection rate vs strength: [dead sector](results/detection_dead_sector.png), [hot spot](results/detection_hot_spot.png), [momentum shift](results/detection_momentum_shift.png).
+Detection rate vs strength: ![dead sector](results/detection_dead_sector.png), ![hot spot](results/detection_hot_spot.png), ![momentum shift](results/detection_momentum_shift.png).
 
 Baseline score over test blocks: [scores_over_blocks.png](results/scores_over_blocks.png).
 
