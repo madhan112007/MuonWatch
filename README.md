@@ -80,7 +80,7 @@ The baseline likely does well on dead sectors and hot spots because both failure
 
 Detection rate vs strength: ![dead sector](results/detection_dead_sector.png), ![hot spot](results/detection_hot_spot.png), ![momentum shift](results/detection_momentum_shift.png).
 
-Baseline score over test blocks: [scores_over_blocks.png](results/scores_over_blocks.png).
+Baseline score over test blocks: ![scores_over_blocks.png](results/scores_over_blocks.png).
 
 ## Limitations
 
