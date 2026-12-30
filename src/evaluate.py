@@ -70,13 +70,13 @@ def main(cfg: dict, synthetic: bool = False) -> None:
                      muons[muons["event_id"].isin(events[events["run"] == r]["event_id"])])
                  for r in runs}
     all_feats = {}
-    all_refs  = {}
+    all_refs  = {}   # flat: run -> array, (run, "median_rate") -> float
     for r in runs:
         ev_r, mu_r = all_ev_mu[r]
         try:
             f, ref = build_features(ev_r, mu_r, cfg)
             all_feats[r] = f
-            all_refs[r]  = ref
+            all_refs.update(ref)
         except RuntimeError:
             pass
 
@@ -97,10 +97,6 @@ def main(cfg: dict, synthetic: bool = False) -> None:
     train_feat  = pd.concat([all_feats[r] for r in train_runs],  ignore_index=True)
     thresh_feat = pd.concat([all_feats[r] for r in thresh_runs], ignore_index=True)
     test_feat   = pd.concat([all_feats[r] for r in test_runs],   ignore_index=True)
-    train_ref   = {r: all_refs[r] for r in train_runs}
-    thresh_ref  = {r: all_refs[r] for r in thresh_runs}
-    test_ref    = {r: all_refs[r] for r in test_runs}
-
     def subset(r_list):
         mask = events["run"].isin(r_list)
         ev   = events[mask]
@@ -110,8 +106,8 @@ def main(cfg: dict, synthetic: bool = False) -> None:
     _, test_mu   = subset(test_runs)
     test_ev, _   = subset(test_runs)
 
-    # full_ref used when scoring single injected blocks
-    full_ref = {**test_ref, **thresh_ref, **train_ref}
+    # full_ref is already flat: all_refs maps run->array and (run,"median_rate")->float
+    full_ref = all_refs
 
     pcols   = _pull_cols(train_feat)
     X_train = train_feat[pcols].values

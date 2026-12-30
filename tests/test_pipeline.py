@@ -276,6 +276,30 @@ def test_rate_pull_negative_on_muon_loss(cfg, one_block):
     )
 
 
+# 12. evaluate.main runs end-to-end on synthetic data with a merged reference
+def test_evaluate_main_synthetic(cfg, tmp_path):
+    """evaluate.main must complete without error on synthetic data.
+    Exercises the merged full_ref path including injection scoring."""
+    import copy
+    from src.evaluate import main
+
+    test_cfg = copy.deepcopy(cfg)
+    test_cfg["paths"]["results"] = str(tmp_path)
+    # Use only seed 0 and a small injection sample to keep the test fast
+    test_cfg["seeds"] = [0]
+    test_cfg["max_test_blocks"] = 5
+    main(test_cfg, synthetic=True)
+
+    assert (tmp_path / "metrics.csv").exists()
+    assert (tmp_path / "false_alarms.csv").exists()
+    assert (tmp_path / "scores.parquet").exists()
+
+    import pandas as pd
+    metrics = pd.read_csv(tmp_path / "metrics.csv")
+    assert not metrics.empty
+    assert set(metrics["failure_type"]) == {"dead_sector", "hot_spot", "momentum_shift"}
+
+
 # 11. No run appears in two splits
 def test_no_run_in_two_splits(cfg, data):
     from src.evaluate import _split_runs
